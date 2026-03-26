@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - Preview</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; padding: 20px; }
+        
+        .back-arrow { font-size: 24px; text-decoration: none; color: white; display: inline-block; margin-bottom: 20px; cursor: pointer; }
+
+        /* Poster Header */
+        .preview-header { display: flex; gap: 20px; margin-bottom: 25px; }
+        .poster-img { 
+            width: 120px; 
+            aspect-ratio: 2/3; 
+            background-color: #3ca9f5; 
+            border-radius: 12px; 
+            background-image: url('poster1.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .info-header { flex: 1; }
+        .info-header h1 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+        
+        /* Like Dislike & Save Section */
+        .vote-section { display: flex; gap: 15px; margin-top: 10px; align-items: center; }
+        .vote-btn { display: flex; align-items: center; gap: 5px; cursor: pointer; background: none; border: none; color: white; font-size: 12px; font-weight: bold; }
+        .vote-btn img { width: 18px; height: 18px; object-fit: contain; }
+        .vote-btn.active { color: #ff3b30; }
+
+        .save-btn { background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; }
+        .save-btn img { width: 22px; height: 22px; object-fit: contain; }
+
+        /* Description & Section Title */
+        .title-wrapper { display: flex; justify-content: space-between; align-items: center; margin: 25px 0 10px; }
+        .section-title { font-size: 14px; font-weight: 700; text-transform: uppercase; color: #888; margin-top: 10px; margin-bottom: 10px; }
+        .reset-btn { background: #333; color: #eee; border: none; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: bold; cursor: pointer; }
+
+        .description { font-size: 13px; line-height: 1.6; color: #eee; background: #1a1a1a; padding: 15px; border-radius: 12px; margin-top: 5px; }
+
+        /* List Kandungan */
+        .content-list { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .content-item { 
+            background-color: #1e1e1e; 
+            padding: 12px 15px; 
+            border-radius: 12px; 
+            color: white; 
+            text-decoration: none; 
+            font-size: 14px; 
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between; 
+            align-items: center;
+            border: 1px solid #333;
+        }
+        .content-item.watched { opacity: 0.3; border-color: #222; }
+
+        .btn-mula {
+            background-color: #ff3b30;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="back-arrow" onclick="window.location.href='homepage.html'">&lt;</div>
+
+    <div class="preview-header">
+        <div class="poster-img"></div>
+        <div class="info-header">
+            <h1 id="posterTitle">Tajuk Poster 1</h1>
+            <div class="meta-data" style="font-size: 12px; color: #ccc; display: flex; flex-direction: column; gap: 4px;">
+                <span>Rating: <span style="color: #ffcc00; font-weight: bold;">9.5/10</span></span>
+                <span>Sumber: <span style="color: #569cd6;">Animox / WeTV</span></span>
+                <span>Status: <span style="color: #4cd964; font-weight: 600;">Aktif</span></span>
+            </div>
+            
+            <div class="vote-section">
+                <button class="vote-btn" id="likeBtn" onclick="toggleVote('like')">
+                    <img src="like.png" alt="L"> <span id="likeCount">0</span>
+                </button>
+                <button class="vote-btn" id="dislikeBtn" onclick="toggleVote('dislike')">
+                    <img src="dislike.png" alt="D"> <span id="dislikeCount">0</span>
+                </button>
+                <button class="save-btn" onclick="toggleSave()">
+                    <img src="save1.png" id="saveIcon" alt="S">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Diskripsi</div>
+    <p class="description">Masukkan diskripsi File 1 di sini.</p>
+
+    <div class="title-wrapper">
+        <div class="section-title">Senarai Kandungan</div>
+        <button class="reset-btn" onclick="resetWatched()">Reset List</button>
+    </div>
+
+    <div class="content-list" id="mainContentList">
+        <a href="http://link1.com" class="content-item" onclick="markWatched(this, 'p1_f1')">
+            Bahagian 1 <div class="btn-mula">MULA</div>
+        </a>
+        <a href="http://link2.com" class="content-item" onclick="markWatched(this, 'p1_f2')">
+            Bahagian 2 <div class="btn-mula">MULA</div>
+        </a>
+        <a href="http://link3.com" class="content-item" onclick="markWatched(this, 'p1_f3')">
+            Bahagian 3 <div class="btn-mula">MULA</div>
+        </a>
+    </div>
+
+    <script>
+        const currentUser = localStorage.getItem('currentUser') || "Guest";
+        const posterID = "poster1"; // ID Unik untuk poster ini
+
+        let votes = JSON.parse(localStorage.getItem('votes_' + posterID)) || { likes: {}, dislikes: {} };
+
+        function updateVoteUI() {
+            const likeTotal = Object.keys(votes.likes).length;
+            const dislikeTotal = Object.keys(votes.dislikes).length;
+            document.getElementById('likeCount').innerText = likeTotal;
+            document.getElementById('dislikeCount').innerText = dislikeTotal;
+            
+            document.getElementById('likeBtn').classList.toggle('active', !!votes.likes[currentUser]);
+            document.getElementById('dislikeBtn').classList.toggle('active', !!votes.dislikes[currentUser]);
+
+            // Kemaskini Ikon Save semasa load
+            updateSaveUI();
+        }
+
+        function toggleVote(type) {
+            if (type === 'like') {
+                if (votes.likes[currentUser]) delete votes.likes[currentUser];
+                else {
+                    votes.likes[currentUser] = true;
+                    delete votes.dislikes[currentUser];
+                }
+            } else {
+                if (votes.dislikes[currentUser]) delete votes.dislikes[currentUser];
+                else {
+                    votes.dislikes[currentUser] = true;
+                    delete votes.likes[currentUser];
+                }
+            }
+            localStorage.setItem('votes_' + posterID, JSON.stringify(votes));
+            updateVoteUI();
+        }
+
+        // --- FUNGSI SAVE BARU ---
+        function toggleSave() {
+            let saveList = JSON.parse(localStorage.getItem('gbox_saved_' + currentUser)) || [];
+            const index = saveList.findIndex(item => item.id === posterID);
+
+            if (index > -1) {
+                saveList.splice(index, 1); // Buang jika sudah ada
+            } else {
+                // Simpan maklumat poster (ID, Tajuk, Gambar)
+                saveList.push({
+                    id: posterID,
+                    title: document.getElementById('posterTitle').innerText,
+                    img: 'poster1.jpg', // Gambar poster
+                    link: window.location.href // Link untuk kembali ke sini
+                });
+            }
+            localStorage.setItem('gbox_saved_' + currentUser, JSON.stringify(saveList));
+            updateSaveUI();
+        }
+
+        function updateSaveUI() {
+            let saveList = JSON.parse(localStorage.getItem('gbox_saved_' + currentUser)) || [];
+            const isSaved = saveList.some(item => item.id === posterID);
+            const icon = document.getElementById('saveIcon');
+            
+            // save1.png = Belum simpan (pic1), save2.png = Sudah simpan (pic2)
+            icon.src = isSaved ? "save2.png" : "save1.png";
+        }
+        // -------------------------
+
+        function markWatched(el, fileID) {
+            el.classList.add('watched');
+            let watched = JSON.parse(localStorage.getItem('watched_list')) || [];
+            if (!watched.includes(fileID)) watched.push(fileID);
+            localStorage.setItem('watched_list', JSON.stringify(watched));
+        }
+
+        function loadWatched() {
+            let watched = JSON.parse(localStorage.getItem('watched_list')) || [];
+            document.querySelectorAll('.content-item').forEach(el => {
+                const onclickAttr = el.getAttribute('onclick');
+                if (onclickAttr) {
+                    const match = onclickAttr.match(/'([^']+)'/);
+                    if (match && watched.includes(match[1])) el.classList.add('watched');
+                }
+            });
+        }
+
+        function resetWatched() {
+            if(confirm("Reset status tontonan?")) {
+                localStorage.removeItem('watched_list');
+                location.reload();
+            }
+        }
+
+        updateVoteUI();
+        loadWatched();
+
+        const db = JSON.parse(localStorage.getItem('gbox_db')) || [];
+        const found = db.find(u => u.name === currentUser);
+        if (currentUser !== "@admin" && currentUser !== "@haikal" && (!found || found.status !== 'active')) {
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

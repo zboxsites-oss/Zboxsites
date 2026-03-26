@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - Kumpulan Komuniti</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        .header { padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #222; background: #000; position: sticky; top: 0; z-index: 100; }
+        .back-btn { text-decoration: none; color: white; font-size: 24px; font-weight: bold; cursor: pointer; }
+        .header h2 { font-size: 18px; font-weight: 700; }
+
+        #chatBox { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; padding-bottom: 120px; }
+        
+        .chat-card { position: relative; border-left: 2px solid #333; padding-left: 12px; transition: background 0.3s; user-select: none; margin-bottom: 5px; }
+        .chat-card.is-reply { margin-left: 25px; border-left: 2px solid #ff3b30; margin-top: 8px; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 0 8px 8px 0; }
+        .chat-card:active { background: rgba(255,255,255,0.05); }
+        
+        .chat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+        .user-name { font-size: 13px; font-weight: 700; color: #eee; }
+        .reply-to { font-size: 11px; color: #ff3b30; font-weight: bold; font-style: italic; }
+        
+        .role-tag { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
+        .role-dev { color: #ff3b30; border: 1px solid #ff3b30; }
+        .role-admin { color: #569cd6; border: 1px solid #569cd6; }
+        .role-user { color: #999; border: 1px solid #444; }
+        
+        .chat-text { font-size: 14px; color: #ccc; white-space: pre-wrap; margin-bottom: 8px; }
+        
+        .chat-footer { display: flex; align-items: center; gap: 12px; }
+        .info-time { font-size: 10px; color: #555; }
+        .btn-reply-link { font-size: 11px; color: #888; cursor: pointer; font-weight: 600; text-decoration: underline; }
+        
+        .action-group { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+        .react-btn { display: flex; align-items: center; gap: 4px; cursor: pointer; background: none; border: none; color: #777; font-size: 11px; transition: 0.2s; }
+        .react-btn img { width: 18px; height: 18px; opacity: 0.5; object-fit: contain; }
+        .react-btn.active { color: white; }
+        .react-btn.active img { opacity: 1; filter: drop-shadow(0 0 2px #ff3b30); }
+
+        .toggle-replies { font-size: 11px; color: #ff3b30; cursor: pointer; margin-left: 25px; margin-top: 2px; font-weight: bold; margin-bottom: 10px; }
+
+        .context-menu { position: fixed; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 8px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .menu-item { padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+        .menu-item.delete { color: #ff3b30; }
+        .menu-item.ban { color: #ff9500; }
+
+        .input-wrapper { position: fixed; bottom: 0; width: 100%; background: #000; border-top: 1px solid #222; z-index: 100; }
+        .reply-bar { background: #1a0000; padding: 8px 20px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid #300; }
+        .reply-bar span { font-size: 11px; color: #ff3b30; font-weight: bold; }
+        .close-reply { color: #fff; font-weight: bold; cursor: pointer; padding: 5px; }
+
+        .input-container { padding: 15px; display: flex; gap: 10px; }
+        #msgInput { flex: 1; background: #1a1a1a; border: 1px solid #333; color: white; padding: 12px; border-radius: 25px; outline: none; font-size: 14px; }
+        .send-btn { background: #ff3b30; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; font-weight: bold; cursor: pointer; }
+        
+        .ban-notice { position: fixed; bottom: 0; width: 100%; padding: 20px; background: #1a0000; border-top: 1px solid #ff3b30; color: #ff3b30; text-align: center; font-size: 12px; font-weight: bold; display: none; z-index: 101; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="back-btn" onclick="window.location.href='pageprofile.html'">&lt;</div>
+        <h2>GBoxsites Komuniti</h2>
+    </div>
+
+    <div id="chatBox"></div>
+
+    <div class="input-wrapper" id="normalInput">
+        <div class="reply-bar" id="replyBar">
+            <span id="replyText">Membalas @username</span>
+            <div class="close-reply" onclick="cancelReply()">×</div>
+        </div>
+        <div class="input-container">
+            <input type="text" id="msgInput" placeholder="Tulis sesuatu..." autocomplete="off">
+            <button class="send-btn" onclick="sendMsg()">></button>
+        </div>
+    </div>
+
+    <div class="ban-notice" id="banNotice">
+        ANDA TELAH DI-BAN DARIPADA MENGHANTAR MESEJ.<br>
+        <span id="banTime"></span>
+    </div>
+
+    <div id="contextMenu" class="context-menu">
+        <div class="menu-item delete" id="menuDelete">Padam Mesej (x)</div>
+        <div class="menu-item ban" id="menuBan">Ban Pengguna</div>
+    </div>
+
+    <script>
+        const user = localStorage.getItem('currentUser');
+        const db = JSON.parse(localStorage.getItem('gbox_db')) || [];
+        const userData = db.find(u => u.name === user);
+        const isStaff = (user === "@haikal" || user === "@admin" || (userData && userData.role === 'admin'));
+
+        let longPressTimer;
+        let selectedMsgIndex = null;
+        let replyTarget = null; 
+        let hiddenGroups = new Set(); 
+
+        function checkBanStatus() {
+            const bans = JSON.parse(localStorage.getItem('gbox_bans')) || {};
+            const userBan = bans[user];
+            if (userBan && new Date().getTime() < userBan) {
+                document.getElementById('normalInput').style.display = 'none';
+                document.getElementById('banNotice').style.display = 'block';
+                document.getElementById('banTime').innerText = "Tamat pada: " + new Date(userBan).toLocaleString();
+            } else {
+                document.getElementById('normalInput').style.display = 'block';
+                document.getElementById('banNotice').style.display = 'none';
+            }
+        }
+
+        function renderChat() {
+            const chatBox = document.getElementById('chatBox');
+            const messages = JSON.parse(localStorage.getItem('gbox_community_chat')) || [];
+            chatBox.innerHTML = "";
+
+            const renderMessage = (m, index, isReply = false) => {
+                const roleClass = m.role === 'Dev' ? 'role-dev' : (m.role === 'Admin' ? 'role-admin' : 'role-user');
+                const hasLiked = m.likedBy && m.likedBy.includes(user);
+                const hasDisliked = m.dislikedBy && m.dislikedBy.includes(user);
+                
+                return `
+                    <div class="chat-card ${isReply ? 'is-reply' : ''}" 
+                         id="msg-${m.id}"
+                         onmousedown="startPress(${index}, event)" 
+                         onmouseup="endPress()" 
+                         ontouchstart="startPress(${index}, event)" 
+                         ontouchend="endPress()">
+                        <div class="chat-header">
+                            <span class="user-name">${m.sender}</span>
+                            <span class="role-tag ${roleClass}">${m.role}</span>
+                            ${m.replyToName ? `<span class="reply-to"> > ${m.replyToName}</span>` : ''}
+                        </div>
+                        <div class="chat-text">${m.text}</div>
+                        <div class="chat-footer">
+                            <span class="info-time">${m.time}</span>
+                            ${!isReply ? `<span class="btn-reply-link" onclick="setReply(${index}, '${m.sender}')">Balas</span>` : ''}
+                            <div class="action-group">
+                                <button class="react-btn ${hasLiked ? 'active' : ''}" onclick="react(${index}, 'like')">
+                                    <img src="like.png"> <span>${m.likes || 0}</span>
+                                </button>
+                                <button class="react-btn ${hasDisliked ? 'active' : ''}" onclick="react(${index}, 'dislike')">
+                                    <img src="dislike.png"> <span>${m.dislikes || 0}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            const parents = messages.filter(m => !m.replyToId);
+            
+            parents.forEach(p => {
+                const pIndex = messages.indexOf(p);
+                chatBox.innerHTML += renderMessage(p, pIndex);
+
+                const children = messages.filter(m => m.replyToId === p.id);
+                if (children.length > 0) {
+                    const groupID = p.id;
+                    const isHidden = hiddenGroups.has(groupID);
+
+                    if (!isHidden) {
+                        children.forEach(c => {
+                            chatBox.innerHTML += renderMessage(c, messages.indexOf(c), true);
+                        });
+                    }
+
+                    chatBox.innerHTML += `<div class="toggle-replies" onclick="toggleGroup('${groupID}')">
+                        ${isHidden ? `Tunjuk ${children.length} balasan...` : 'Sembunyi balasan'}
+                    </div>`;
+                }
+            });
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function setReply(index, name) {
+            const messages = JSON.parse(localStorage.getItem('gbox_community_chat'));
+            replyTarget = messages[index];
+            document.getElementById('replyBar').style.display = 'flex';
+            document.getElementById('replyText').innerText = "Membalas @" + name;
+            document.getElementById('msgInput').focus();
+        }
+
+        function cancelReply() {
+            replyTarget = null;
+            document.getElementById('replyBar').style.display = 'none';
+        }
+
+        function toggleGroup(id) {
+            if (hiddenGroups.has(id)) hiddenGroups.delete(id);
+            else hiddenGroups.add(id);
+            renderChat();
+        }
+
+        function startPress(index, e) {
+            selectedMsgIndex = index;
+            longPressTimer = setTimeout(() => showMenu(e), 600);
+        }
+
+        function endPress() { clearTimeout(longPressTimer); }
+
+        function showMenu(e) {
+            const menu = document.getElementById('contextMenu');
+            const messages = JSON.parse(localStorage.getItem('gbox_community_chat'));
+            const targetMsg = messages[selectedMsgIndex];
+
+            const x = e.pageX || (e.touches ? e.touches[0].pageX : 0);
+            const y = e.pageY || (e.touches ? e.touches[0].pageY : 0);
+            
+            menu.style.left = x + "px";
+            menu.style.top = y + "px";
+            menu.style.display = "block";
+
+            const banBtn = document.getElementById('menuBan');
+            if (isStaff && targetMsg.sender !== user) {
+                banBtn.style.display = "flex";
+                banBtn.onclick = () => banUser(targetMsg.sender);
+            } else {
+                banBtn.style.display = "none";
+            }
+            document.getElementById('menuDelete').onclick = () => deleteMsg(selectedMsgIndex);
+        }
+
+        window.onclick = () => document.getElementById('contextMenu').style.display = "none";
+
+        function react(index, type) {
+            let messages = JSON.parse(localStorage.getItem('gbox_community_chat'));
+            let m = messages[index];
+            if(!m.likedBy) m.likedBy = [];
+            if(!m.dislikedBy) m.dislikedBy = [];
+
+            if(type === 'like') {
+                if(m.likedBy.includes(user)) { m.likedBy = m.likedBy.filter(u => u !== user); m.likes--; }
+                else { m.likedBy.push(user); m.likes++; if(m.dislikedBy.includes(user)) { m.dislikedBy = m.dislikedBy.filter(u => u !== user); m.dislikes--; } }
+            } else {
+                if(m.dislikedBy.includes(user)) { m.dislikedBy = m.dislikedBy.filter(u => u !== user); m.dislikes--; }
+                else { m.dislikedBy.push(user); m.dislikes++; if(m.likedBy.includes(user)) { m.likedBy = m.likedBy.filter(u => u !== user); m.likes--; } }
+            }
+            localStorage.setItem('gbox_community_chat', JSON.stringify(messages));
+            renderChat();
+        }
+
+        function sendMsg() {
+            const input = document.getElementById('msgInput');
+            if (!input.value.trim()) return;
+
+            const messages = JSON.parse(localStorage.getItem('gbox_community_chat')) || [];
+            let myRole = 'Ahli';
+            if (user === "@haikal" || user === "@admin") myRole = 'Dev';
+            else if (userData && userData.role === 'admin') myRole = 'Admin';
+
+            const newMsg = {
+                id: Date.now().toString(),
+                sender: user,
+                role: myRole,
+                text: input.value,
+                time: new Date().toLocaleTimeString('ms-MY', {hour:'2-digit', minute:'2-digit'}),
+                likes: 0,
+                dislikes: 0,
+                likedBy: [],
+                dislikedBy: [],
+                replyToId: replyTarget ? replyTarget.id : null,
+                replyToName: replyTarget ? replyTarget.sender : null
+            };
+
+            messages.push(newMsg);
+            localStorage.setItem('gbox_community_chat', JSON.stringify(messages));
+            input.value = "";
+            cancelReply();
+            renderChat();
+        }
+
+        function deleteMsg(index) {
+            let messages = JSON.parse(localStorage.getItem('gbox_community_chat'));
+            messages.splice(index, 1);
+            localStorage.setItem('gbox_community_chat', JSON.stringify(messages));
+            renderChat();
+        }
+
+        function banUser(targetName) {
+            if (targetName === "@haikal") return alert("Tidak boleh ban Developer!");
+            const hours = prompt("Tempoh Ban (Jam)?", "24");
+            if (hours) {
+                const bans = JSON.parse(localStorage.getItem('gbox_bans')) || {};
+                bans[targetName] = new Date().getTime() + (parseInt(hours) * 60 * 60 * 1000);
+                localStorage.setItem('gbox_bans', JSON.stringify(bans));
+                alert(targetName + " di-ban " + hours + " jam.");
+            }
+        }
+
+        renderChat();
+        checkBanStatus();
+        setInterval(() => { renderChat(); checkBanStatus(); }, 4000);
+    </script>
+</body>
+</html>

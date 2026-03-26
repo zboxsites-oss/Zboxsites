@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - VIP Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; padding: 20px; }
+        
+        /* Header dengan Tajuk */
+        .nav-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .back-arrow { font-size: 24px; text-decoration: none; color: white; cursor: pointer; font-weight: bold; }
+        .nav-title { font-size: 18px; font-weight: 700; color: white; }
+
+        /* Kad Profil VIP */
+        .vip-card { 
+            background-color: #ff3b30; 
+            border-radius: 25px; 
+            padding: 30px 20px; 
+            text-align: center; 
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(255, 59, 48, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .avatar-border {
+            width: 85px; height: 85px; 
+            background: white; 
+            border-radius: 50%; 
+            margin: 0 auto 15px; 
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .avatar-img { font-size: 38px; font-weight: 800; color: #000; }
+
+        .vip-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 5px; }
+        .vip-card .reg-id { font-size: 11px; color: rgba(255,255,255,0.8); font-family: monospace; }
+        
+        .status-badge { 
+            background: white; color: #ff3b30; 
+            padding: 5px 18px; border-radius: 20px; 
+            font-size: 10px; font-weight: 800; 
+            display: inline-block; margin: 12px 0;
+        }
+
+        .display-info { font-size: 13px; margin-top: 10px; font-style: italic; opacity: 0.9; }
+
+        /* Konfigurasi Profil - Menu Style */
+        .section-title { font-size: 13px; font-weight: 700; color: #777; margin: 25px 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .menu-group { margin-bottom: 12px; border-radius: 15px; overflow: hidden; background-color: #1a1a1a; }
+
+        .menu-item { 
+            background-color: #1e1e1e; 
+            padding: 18px 20px; 
+            color: white; 
+            font-size: 14px; 
+            font-weight: 600;
+            display: block;
+            border: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .menu-item:active { background-color: #252525; }
+
+        .dropdown-content {
+            background-color: #1a1a1a;
+            padding: 0 20px 20px 20px;
+            display: none;
+            border-top: 1px solid #222;
+        }
+
+        /* Elemen dalam Dropdown */
+        .bio-input {
+            width: 100%; background: #222; border: 1px solid #333;
+            color: white; padding: 15px; border-radius: 12px; font-size: 13px; outline: none; resize: none; margin-top: 15px;
+        }
+
+        .grid-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding-top: 15px; }
+        
+        .opt-btn { 
+            background: #252525; border: 1px solid #333; color: white; 
+            padding: 12px; border-radius: 12px; text-align: center; font-size: 20px; cursor: pointer;
+            transition: 0.2s;
+        }
+        .opt-btn.active { border-color: #ff3b30; background: #331111; }
+
+        /* Warna Kad Bulat-Bulat */
+        .color-btn { 
+            height: 45px; width: 100%; border-radius: 10px; border: 2px solid transparent; cursor: pointer;
+        }
+        .color-btn.active-border { border-color: white; }
+
+        .save-btn { 
+            width: 100%; background: #ff3b30; color: white; border: none; 
+            padding: 16px; border-radius: 15px; font-weight: 800; margin-top: 25px; cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="nav-header">
+        <div class="back-arrow" onclick="window.location.href='pageprofile.html'">&lt;</div>
+        <div class="nav-title">VIP GBoxsites</div>
+    </div>
+
+    <div class="vip-card" id="vipCard">
+        <div class="avatar-border">
+            <div class="avatar-img" id="vInitial">H</div>
+        </div>
+        <h2 id="vName">@username</h2>
+        <p class="reg-id">No Pendaftaran: <span id="vID">000000</span></p>
+        <div class="status-badge">VIP</div>
+        <p class="display-info" id="vBioDisplay">"Bio anda di sini"</p>
+        <div id="displayFlag" style="font-size: 24px; margin-top: 8px;">🇲🇾</div>
+    </div>
+
+    <div class="section-title">Konfigurasi Profil</div>
+
+    <div class="menu-group">
+        <button class="menu-item" onclick="toggleDrop('bioBox')">Kemaskini Bio</button>
+        <div id="bioBox" class="dropdown-content">
+            <textarea class="bio-input" id="vBioInput" placeholder="Tulis sesuatu tentang anda..." maxlength="60"></textarea>
+        </div>
+    </div>
+
+    <div class="menu-group">
+        <button class="menu-item" onclick="toggleDrop('countryBox')">Pilih Negara</button>
+        <div id="countryBox" class="dropdown-content">
+            <div class="grid-options">
+                <div class="opt-btn" onclick="setFlag(this, '🇲🇾')">🇲🇾</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇮🇩')">🇮🇩</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇸🇬')">🇸🇬</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇧🇳')">🇧🇳</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇹🇭')">🇹🇭</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇯🇵')">🇯🇵</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇰🇷')">🇰🇷</div>
+                <div class="opt-btn" onclick="setFlag(this, '🇨🇳')">🇨🇳</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="menu-group">
+        <button class="menu-item" onclick="toggleDrop('themeBox')">Warna Kad</button>
+        <div id="themeBox" class="dropdown-content">
+            <div class="grid-options" style="grid-template-columns: repeat(5, 1fr);">
+                <div class="color-btn" style="background:#ff3b30;" onclick="setTheme('#ff3b30')"></div>
+                <div class="color-btn" style="background:#1e1e1e; border: 1px solid #333;" onclick="setTheme('#1e1e1e')"></div>
+                <div class="color-btn" style="background:#ffffff;" onclick="setTheme('#ffffff')"></div>
+                <div class="color-btn" style="background:#007aff;" onclick="setTheme('#007aff')"></div>
+                <div class="color-btn" style="background:#4cd964;" onclick="setTheme('#4cd964')"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="save-btn" onclick="saveData()">Simpan Semua</button>
+
+    <script>
+        const user = localStorage.getItem('currentUser');
+        const db = JSON.parse(localStorage.getItem('gbox_db')) || [];
+        const userData = db.find(u => u.name === user);
+
+        if (userData) {
+            document.getElementById('vName').innerText = user;
+            document.getElementById('vID').innerText = userData.id;
+            document.getElementById('vInitial').innerText = user.charAt(1).toUpperCase();
+        }
+
+        let settings = JSON.parse(localStorage.getItem('vip_set_' + user)) || {
+            bg: '#ff3b30', bio: 'Haikal ganteng', flag: '🇲🇾'
+        };
+
+        function toggleDrop(id) {
+            const el = document.getElementById(id);
+            const isOpen = el.style.display === 'block';
+            
+            // Sembunyikan semua dropdown dahulu
+            document.querySelectorAll('.dropdown-content').forEach(d => d.style.display = 'none');
+            
+            // Tunjukkan yang dipilih
+            el.style.display = isOpen ? 'none' : 'block';
+        }
+
+        function setTheme(c) {
+            settings.bg = c;
+            const card = document.getElementById('vipCard');
+            card.style.backgroundColor = c;
+            card.style.color = (c === '#ffffff') ? 'black' : 'white';
+        }
+
+        function setFlag(el, f) {
+            document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            settings.flag = f;
+            document.getElementById('displayFlag').innerText = f;
+        }
+
+        function saveData() {
+            settings.bio = document.getElementById('vBioInput').value;
+            localStorage.setItem('vip_set_' + user, JSON.stringify(settings));
+            alert("Profil VIP dikemas kini!");
+            location.reload();
+        }
+
+        // Apply setting asal
+        document.getElementById('vipCard').style.backgroundColor = settings.bg;
+        document.getElementById('vBioDisplay').innerText = `"${settings.bio}"`;
+        document.getElementById('vBioInput').value = settings.bio;
+        document.getElementById('displayFlag').innerText = settings.flag;
+        if(settings.bg === '#ffffff') document.getElementById('vipCard').style.color = 'black';
+
+    </script>
+</body>
+</html>

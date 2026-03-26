@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; padding: 20px; }
+        
+        .back-arrow { font-size: 24px; text-decoration: none; color: white; display: inline-block; margin-bottom: 20px; cursor: pointer; }
+
+        /* Header Profile */
+        .profile-header { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; }
+        .avatar-large { width: 75px; height: 75px; background: white; border-radius: 50%; color: black; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; }
+        
+        .user-info h2 { font-size: 18px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+        .user-info p { font-size: 12px; color: #ccc; margin-bottom: 8px; }
+        
+        /* Lencana Pangkat */
+        .badge-dev { color: #ff3b30; font-size: 10px; font-weight: 800; border: 1px solid #ff3b30; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+        .badge-admin { color: #569cd6; font-size: 10px; font-weight: 800; border: 1px solid #569cd6; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+
+        .vip-badge { background: #e0e0e0; color: black; padding: 2px 20px; border-radius: 15px; font-size: 10px; font-weight: 800; display: inline-block; }
+
+        /* Menu Pengaturan */
+        .section-title { font-size: 18px; font-weight: bold; margin: 25px 0 15px; }
+        .menu-container { display: flex; flex-direction: column; gap: 10px; }
+        
+        .menu-item { 
+            background-color: #1e1e1e; 
+            padding: 16px 20px; 
+            border-radius: 12px; 
+            color: white; 
+            font-size: 14px; 
+            font-weight: 600;
+            display: block;
+            border: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .dropdown-content {
+            background-color: #1a1a1a;
+            margin-top: -10px;
+            padding: 20px;
+            border-radius: 0 0 15px 15px;
+            display: none;
+            border-top: 1px solid #333;
+        }
+
+        /* Pilihan Sub-Menu */
+        .report-step { margin-bottom: 15px; }
+        .report-label { font-size: 12px; color: #888; margin-bottom: 10px; display: block; }
+        .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        
+        .opt-btn { 
+            background: #222; color: white; border: 1px solid #444; 
+            padding: 10px; border-radius: 8px; font-size: 11px; cursor: pointer; text-align: center;
+        }
+        .opt-btn.active { background: #ff3b30; border-color: #ff3b30; font-weight: bold; }
+
+        .other-input {
+            width: 100%; background: #222; border: 1px solid #444; color: white;
+            padding: 12px; border-radius: 10px; font-size: 12px; outline: none;
+            margin-top: 10px; display: none; resize: none;
+        }
+
+        .detail-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 12px; color: #999; }
+        .detail-row span { color: white; font-weight: 500; }
+        
+        .logout-btn, .send-btn { 
+            width: 100%; background: #ff3b30; color: white; border: none; 
+            padding: 12px; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="back-arrow" onclick="window.location.href='homepage.html'">&lt;</div>
+
+    <div class="profile-header">
+        <div class="avatar-large" id="bigInitial">U</div>
+        <div class="user-info">
+            <h2 id="profileName">
+                @username 
+                <span id="roleBadge"></span>
+            </h2>
+            <p>No Pendaftaran: <span id="profileID">----------</span></p>
+            <div class="vip-badge">VIP</div>
+        </div>
+    </div>
+
+    <div class="section-title">Pengaturan</div>
+
+    <div class="menu-container">
+        <div>
+            <button class="menu-item" onclick="toggleDropdown('reportBox')">Report Masalah</button>
+            <div id="reportBox" class="dropdown-content">
+                <div class="report-step">
+                    <span class="report-label">1. Pilih Jenis Masalah:</span>
+                    <div class="option-grid">
+                        <div class="opt-btn" onclick="selectIssue(this, 'Error')">Error</div>
+                        <div class="opt-btn" onclick="selectIssue(this, 'Lembap')">Lembap</div>
+                        <div class="opt-btn" onclick="selectIssue(this, 'Tiada Isi')">Tiada Isi</div>
+                        <div class="opt-btn" onclick="selectIssue(this, 'Lain-lain')">Lain-lain</div>
+                    </div>
+                    <textarea id="otherText" class="other-input" placeholder="Sila nyatakan masalah anda..." rows="3"></textarea>
+                </div>
+                <div class="report-step" id="fileStep" style="display:none;">
+                    <span class="report-label">2. Pilih Fail Bermasalah:</span>
+                    <div class="option-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="opt-btn" onclick="selectFile(this, 'F1')">F1</div>
+                        <div class="opt-btn" onclick="selectFile(this, 'F2')">F2</div>
+                        <div class="opt-btn" onclick="selectFile(this, 'F3')">F3</div>
+                        <div class="opt-btn" onclick="selectFile(this, 'F4')">F4</div>
+                        <div class="opt-btn" onclick="selectFile(this, 'F5')">F5</div>
+                        <div class="opt-btn" onclick="selectFile(this, 'F6')">F6</div>
+                    </div>
+                </div>
+                <button class="send-btn" id="btnHantar" style="display:none;" onclick="submitReport()">Hantar Laporan</button>
+            </div>
+        </div>
+        
+        <div>
+            <button class="menu-item" onclick="toggleDropdown('accountBox')">Akaun</button>
+            <div id="accountBox" class="dropdown-content">
+                <div class="detail-row">Akaun semasa: <span id="detUser">@username</span></div>
+                <div class="detail-row">No pendaftaran: <span id="detID">000000</span></div>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <button class="menu-item" onclick="window.location.href='help.html'">Minta Bantuan</button>
+        <button class="menu-item" onclick="goAdmin()">Mode Admin</button>
+    </div>
+
+    <div class="section-title">Komuniti</div>
+    <div class="menu-container">
+        <button class="menu-item" onclick="window.location.href='updateinfo.html'">Pengumuman</button>
+        <button class="menu-item" onclick="window.location.href='group.html'">Kumpulan Komuniti</button>
+    </div>
+
+    <div class="section-title">Aset-aset saya</div>
+    <div class="menu-container">
+        <button class="menu-item" onclick="window.location.href='save.html'">Disimpan</button>
+        <button class="menu-item" onclick="window.location.href='vipme.html'">VIP</button>
+    </div>
+
+    <script>
+        const user = localStorage.getItem('currentUser');
+        const db = JSON.parse(localStorage.getItem('gbox_db')) || [];
+        const userData = db.find(u => u.name === user);
+
+        if (!user) window.location.href = "index.html";
+
+        // Paparan Nama & Initial
+        document.getElementById('profileName').childNodes[0].textContent = user + " ";
+        document.getElementById('detUser').innerText = user;
+        document.getElementById('bigInitial').innerText = user.charAt(1).toUpperCase();
+
+        if (userData) {
+            document.getElementById('profileID').innerText = userData.id;
+            document.getElementById('detID').innerText = userData.id;
+
+            // Papar Lencana Pangkat
+            const badgeArea = document.getElementById('roleBadge');
+            if (user === "@haikal") {
+                badgeArea.innerHTML = '<span class="badge-dev">DEV</span>';
+            } else if (userData.role === "admin" || user === "@admin") {
+                badgeArea.innerHTML = '<span class="badge-admin">ADMIN</span>';
+            }
+        }
+
+        function toggleDropdown(id) {
+            const box = document.getElementById(id);
+            const isVisible = box.style.display === 'block';
+            document.querySelectorAll('.dropdown-content').forEach(d => d.style.display = 'none');
+            box.style.display = isVisible ? 'none' : 'block';
+        }
+
+        function selectIssue(el, val) {
+            el.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            selectedIssueData = val;
+            const otherInput = document.getElementById('otherText');
+            if (val === 'Lain-lain') {
+                otherInput.style.display = 'block';
+            } else {
+                otherInput.style.display = 'none';
+                otherInput.value = "";
+            }
+            document.getElementById('fileStep').style.display = 'block';
+        }
+
+        function selectFile(el, val) {
+            el.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            selectedFileData = val;
+            document.getElementById('btnHantar').style.display = 'block';
+        }
+
+        function submitReport() {
+            let finalIssue = selectedIssueData;
+            const otherDetail = document.getElementById('otherText').value;
+            if (selectedIssueData === 'Lain-lain' && otherDetail.trim() !== "") {
+                finalIssue = "Lain-lain: " + otherDetail;
+            }
+            const reports = JSON.parse(localStorage.getItem('gbox_reports')) || [];
+            reports.push({
+                user: user,
+                issue: finalIssue,
+                file: selectedFileData,
+                time: new Date().toLocaleString()
+            });
+            localStorage.setItem('gbox_reports', JSON.stringify(reports));
+            alert("Laporan berjaya dihantar!");
+            location.reload(); 
+        }
+
+        function logout() {
+            if(confirm("Adakah anda mahu keluar?")) {
+                localStorage.removeItem('currentUser');
+                window.location.href = "index.html";
+            }
+        }
+
+        function goAdmin() {
+            // Semak jika user adalah haikal, admin tetap, atau ahli yang dilantik admin
+            if (user === "@admin" || user === "@haikal" || (userData && userData.role === "admin")) {
+                window.location.href = "adminmode.html";
+            } else {
+                alert("Akses Ditolak! Hanya Admin sahaja.");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - Admin Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; padding: 20px; line-height: 1.6; }
+
+        .header { display: flex; align-items: center; margin-bottom: 30px; gap: 15px; }
+        .back-btn { text-decoration: none; color: white; font-size: 24px; font-weight: bold; cursor: pointer; }
+        .header h2 { font-size: 20px; font-weight: 700; }
+
+        .section-title { font-size: 16px; font-weight: 600; margin: 25px 0 15px; display: flex; align-items: center; gap: 8px; }
+        .count-badge { background-color: #569cd6; color: black; font-size: 12px; padding: 2px 8px; border-radius: 10px; font-weight: 800; }
+
+        .row { background: #1e1e1e; padding: 14px 20px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #333; }
+        .row-top { display: flex; justify-content: space-between; align-items: center; }
+        
+        .user-info { display: flex; flex-direction: column; }
+        .username { font-size: 14px; font-weight: 700; color: #eee; }
+        .reg-id { font-size: 10px; color: #569cd6; font-family: monospace; }
+
+        .role-selector { display: none; gap: 8px; margin-top: 15px; padding-top: 10px; border-top: 1px dashed #444; flex-wrap: wrap; }
+        
+        .btn { border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 11px; color: white; text-align: center; }
+        .btn-red { background-color: #ff3b30; }
+        .btn-blue { background-color: #569cd6; color: black; }
+        .btn-white { background-color: #eee; color: black; }
+        .btn-kick { background-color: #333; color: #ff3b30; border: 1px solid #ff3b30; }
+
+        .badge-dev { color: #ff3b30; font-size: 10px; font-weight: 800; border: 1px solid #ff3b30; padding: 1px 5px; border-radius: 4px; margin-left: 5px; }
+        .badge-admin { color: #569cd6; font-size: 10px; font-weight: 800; border: 1px solid #569cd6; padding: 1px 5px; border-radius: 4px; margin-left: 5px; }
+
+        .empty-msg { color: #666; font-size: 13px; font-style: italic; padding: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="pageprofile.html" class="back-btn">&lt;</a>
+        <h2>Mode Admin</h2>
+    </div>
+    
+    <div class="section-title">Permintaan Masuk <span id="pCount" class="count-badge">0</span></div>
+    <div id="pendingList"></div>
+
+    <div class="section-title">Ahli Aktif <span id="aCount" class="count-badge">0</span></div>
+    <div id="activeList"></div>
+
+    <div class="section-title">Laporan Masalah <span id="rCount" class="count-badge">0</span></div>
+    <div id="reportList"></div>
+
+    <script>
+        const currentUser = localStorage.getItem('currentUser');
+        const db_data = JSON.parse(localStorage.getItem('gbox_db')) || [];
+        const currentData = db_data.find(u => u.name === currentUser);
+
+        // Kawalan Akses: Hanya Dev (@haikal/@admin) atau Admin yang dilantik boleh masuk
+        const isUserDev = (currentUser === "@haikal" || currentUser === "@admin");
+        const isUserAdmin = (currentData && currentData.role === 'admin');
+
+        if (!isUserDev && !isUserAdmin) {
+            window.location.href = "index.html";
+        }
+
+        function render() {
+            let db = JSON.parse(localStorage.getItem('gbox_db')) || [];
+            let reports = JSON.parse(localStorage.getItem('gbox_reports')) || [];
+            
+            const pList = document.getElementById('pendingList');
+            const aList = document.getElementById('activeList');
+            const rList = document.getElementById('reportList');
+            
+            pList.innerHTML = ""; aList.innerHTML = ""; rList.innerHTML = "";
+            let pCount = 0; let aCount = 0;
+
+            db.forEach((u, index) => {
+                const isPending = (u.status === 'pending');
+                const targetIsDev = (u.name === "@haikal" || u.role === 'dev');
+                const targetIsAdmin = (u.role === "admin");
+                
+                let badge = targetIsDev ? '<span class="badge-dev">DEV</span>' : (targetIsAdmin ? '<span class="badge-admin">ADMIN</span>' : '');
+
+                // Paparan butang berdasarkan siapa yang melihat (Dev vs Admin)
+                let actionBtn = '';
+                if (isPending) {
+                    actionBtn = `<button class="btn btn-red" onclick="approve('${u.name}')">Terima</button>`;
+                } else {
+                    if (isUserDev) {
+                        // Jika anda DEV, anda boleh tekan butang untuk buka pilihan role
+                        actionBtn = `<button class="btn ${targetIsDev ? 'btn-red' : (targetIsAdmin ? 'btn-blue' : 'btn-white')}" onclick="toggleSelector(${index})">
+                            ${targetIsDev ? 'Dev' : (targetIsAdmin ? 'Admin' : 'Ahli')}
+                        </button>`;
+                    } else {
+                        // Jika anda ADMIN biasa, anda hanya boleh Kick (kecuali Dev)
+                        actionBtn = targetIsDev ? `<span class="badge-dev">Locked</span>` : `<button class="btn btn-kick" onclick="kick('${u.name}')">Kick</button>`;
+                    }
+                }
+
+                const rowHTML = `
+                    <div class="row">
+                        <div class="row-top">
+                            <div class="user-info">
+                                <span class="username">${u.name} ${badge}</span>
+                                <span class="reg-id">ID: ${u.id || 'N/A'}</span>
+                            </div>
+                            <div>${actionBtn}</div>
+                        </div>
+                        ${isUserDev ? `
+                        <div class="role-selector" id="sel-${index}">
+                            ${u.name !== "@haikal" ? `
+                                <button class="btn btn-white" onclick="setRole('${u.name}', 'user')">Ahli</button>
+                                <button class="btn btn-blue" onclick="setRole('${u.name}', 'admin')">Admin</button>
+                                <button class="btn btn-red" onclick="setRole('${u.name}', 'dev')">Dev</button>
+                                <button class="btn btn-kick" onclick="kick('${u.name}')">Kick</button>
+                            ` : `<span style="font-size:10px; color:#ff3b30;">Akses Utama</span>`}
+                        </div>` : ''}
+                    </div>`;
+
+                if(isPending) { pList.innerHTML += rowHTML; pCount++; }
+                else { aList.innerHTML += rowHTML; aCount++; }
+            });
+
+            reports.forEach((rep, idx) => {
+                rList.innerHTML += `
+                    <div class="row">
+                        <div class="user-info">
+                            <span class="username">${rep.user}</span>
+                            <span style="font-size:12px; color:#ff3b30;">${rep.issue}</span>
+                            <span style="font-size:10px; color:#999;">Lokasi: ${rep.file}</span>
+                        </div>
+                        <button class="btn btn-red" onclick="deleteReport(${idx})">Padam</button>
+                    </div>`;
+            });
+
+            document.getElementById('pCount').innerText = pCount;
+            document.getElementById('aCount').innerText = aCount;
+            document.getElementById('rCount').innerText = reports.length;
+        }
+
+        function toggleSelector(idx) {
+            const el = document.getElementById(`sel-${idx}`);
+            if(!el) return;
+            const isVisible = el.style.display === "flex";
+            document.querySelectorAll('.role-selector').forEach(s => s.style.display = "none");
+            el.style.display = isVisible ? "none" : "flex";
+        }
+
+        function approve(name) {
+            let db = JSON.parse(localStorage.getItem('gbox_db'));
+            db.find(u => u.name === name).status = 'active';
+            localStorage.setItem('gbox_db', JSON.stringify(db));
+            render();
+        }
+
+        function setRole(name, role) {
+            let db = JSON.parse(localStorage.getItem('gbox_db'));
+            db.find(u => u.name === name).role = role;
+            localStorage.setItem('gbox_db', JSON.stringify(db));
+            render();
+        }
+
+        function kick(name) {
+            if(name === "@haikal") return alert("Tidak boleh kick Dev utama!");
+            if(confirm(`Keluarkan ${name}?`)) {
+                let db = JSON.parse(localStorage.getItem('gbox_db'));
+                db = db.filter(u => u.name !== name);
+                localStorage.setItem('gbox_db', JSON.stringify(db));
+                render();
+            }
+        }
+
+        function deleteReport(index) {
+            let reports = JSON.parse(localStorage.getItem('gbox_reports'));
+            reports.splice(index, 1);
+            localStorage.setItem('gbox_reports', JSON.stringify(reports));
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>

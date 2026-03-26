@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBoxsites - Disimpan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; padding: 20px; }
+        
+        .header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .back-arrow { font-size: 24px; text-decoration: none; color: white; cursor: pointer; }
+        .header h2 { font-size: 20px; font-weight: 700; }
+
+        /* Grid System 3 Kotak */
+        .save-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 12px; 
+        }
+
+        .save-item { 
+            position: relative; 
+            aspect-ratio: 2/3; 
+            background-color: #1e1e1e; 
+            border-radius: 10px; 
+            overflow: hidden;
+            border: 1px solid #333;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .save-item img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+        }
+
+        /* Tombol Padam (X) */
+        .delete-overlay {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 59, 48, 0.9);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: none; /* Sembunyi secara asal */
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            z-index: 10;
+        }
+
+        .save-item.shaking {
+            animation: shake 0.2s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(1deg); }
+            75% { transform: rotate(-1deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .empty-msg { 
+            grid-column: span 3; 
+            text-align: center; 
+            color: #666; 
+            font-size: 13px; 
+            margin-top: 50px; 
+            font-style: italic; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="back-arrow" onclick="window.location.href='pageprofile.html'">&lt;</div>
+        <h2>Disimpan</h2>
+    </div>
+
+    <div class="save-grid" id="saveGrid">
+        </div>
+
+    <script>
+        const currentUser = localStorage.getItem('currentUser');
+        let pressTimer;
+
+        function loadSavedItems() {
+            const grid = document.getElementById('saveGrid');
+            const savedData = JSON.parse(localStorage.getItem('gbox_saved_' + currentUser)) || [];
+            
+            grid.innerHTML = "";
+
+            if (savedData.length === 0) {
+                grid.innerHTML = '<p class="empty-msg">Tiada poster disimpan.</p>';
+                return;
+            }
+
+            savedData.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'save-item';
+                div.innerHTML = `
+                    <div class="delete-overlay" id="del-${index}" onclick="removeItem(event, ${index})">X</div>
+                    <img src="${item.img}" alt="${item.title}" onclick="goToLink('${item.link}')">
+                `;
+
+                // Logik Tekan Lama (Long Press)
+                div.addEventListener('mousedown', () => startPress(index));
+                div.addEventListener('touchstart', () => startPress(index));
+                div.addEventListener('mouseup', cancelPress);
+                div.addEventListener('mouseleave', cancelPress);
+                div.addEventListener('touchend', cancelPress);
+
+                grid.appendChild(div);
+            });
+        }
+
+        function startPress(index) {
+            pressTimer = window.setTimeout(() => {
+                showDeleteMode();
+            }, 800); // 0.8 saat untuk aktifkan mod padam
+        }
+
+        function cancelPress() {
+            clearTimeout(pressTimer);
+        }
+
+        function showDeleteMode() {
+            const overlays = document.querySelectorAll('.delete-overlay');
+            const items = document.querySelectorAll('.save-item');
+            overlays.forEach(el => el.style.display = 'flex');
+            items.forEach(el => el.classList.add('shaking'));
+        }
+
+        function removeItem(event, index) {
+            event.stopPropagation(); // Elak trigger onclick poster
+            let savedData = JSON.parse(localStorage.getItem('gbox_saved_' + currentUser)) || [];
+            savedData.splice(index, 1);
+            localStorage.setItem('gbox_saved_' + currentUser, JSON.stringify(savedData));
+            loadSavedItems();
+        }
+
+        function goToLink(link) {
+            // Hanya pergi ke link jika mod padam tidak aktif
+            const isDeleteMode = document.querySelector('.delete-overlay').style.display === 'flex';
+            if (!isDeleteMode) {
+                window.location.href = link;
+            } else {
+                // Tutup mod padam jika tekan di tempat lain
+                loadSavedItems();
+            }
+        }
+
+        // Muat data semasa mula
+        if (!currentUser) window.location.href = "index.html";
+        loadSavedItems();
+    </script>
+</body>
+</html>
